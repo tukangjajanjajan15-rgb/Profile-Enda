@@ -1,13 +1,3 @@
-// ==========================================
-// KONFIGURASI REPOSITORY GITHUB KAMU
-// ==========================================
-const GITHUB_CONFIG = {
-  owner: "mintarsih-dev", // Ganti dengan username GitHub kamu
-  repo: "portal-enda",        // Ganti dengan nama repo kamu
-  path: "data/articles.json",
-  branch: "main"
-};
-
 const categories = ["Media", "Parlemen", "Sosialisasi", "Kepartaian"];
 const adminDateFormatter = new Intl.DateTimeFormat("id-ID", {
   day: "numeric",
@@ -15,7 +5,7 @@ const adminDateFormatter = new Intl.DateTimeFormat("id-ID", {
   year: "numeric",
 });
 
-let ghToken = localStorage.getItem("enda-gh-token") || "";
+let sessionKey = sessionStorage.getItem("enda-session-key") || "";
 let records = [];
 
 function adminEscape(value = "") {
@@ -36,93 +26,63 @@ function showNotice(message, type = "error") {
   notice.hidden = false;
 }
 
-// Ambil isi data/articles.json + SHA file terbaru dari GitHub
-async function fetchGitHubFile() {
-  const url = `https://api.github.com/repos/${GITHUB_CONFIG.owner}/${GITHUB_CONFIG.repo}/contents/${GITHUB_CONFIG.path}?ref=${GITHUB_CONFIG.branch}&t=${Date.now()}`;
-  const response = await fetch(url, {
+async function callApi(method, body = null) {
+  const options = {
+    method,
     headers: {
-      Authorization: `Bearer ${ghToken}`,
-      Accept: "application/vnd.github.v3+json",
-    },
-  });
-
-  if (response.status === 401 || response.status === 403) {
-    ghToken = "";
-    localStorage.removeItem("enda-gh-token");
-    renderLogin("Token GitHub tidak valid atau tidak memiliki izin akses repository.");
-    throw new Error("Token tidak valid.");
-  }
-  if (!response.ok) {
-    throw new Error("Gagal membaca data/articles.json di GitHub. Pastikan username, nama repo, dan file sesuai.");
-  }
-
-  const fileData = await response.json();
-  const decodedContent = decodeURIComponent(escape(atob(fileData.content)));
-  return {
-    sha: fileData.sha,
-    articles: JSON.parse(decodedContent),
-  };
-}
-
-// Simpan perubahan array berita kembali ke GitHub (Commit otomatis)
-async function saveToGitHub(updatedArticles, commitMessage) {
-  const { sha } = await fetchGitHubFile();
-  const url = `https://api.github.com/repos/${GITHUB_CONFIG.owner}/${GITHUB_CONFIG.repo}/contents/${GITHUB_CONFIG.path}`;
-
-  const jsonString = `${JSON.stringify(updatedArticles, null, 2)}\n`;
-  const encodedContent = btoa(unescape(encodeURIComponent(jsonString)));
-
-  const response = await fetch(url, {
-    method: "PUT",
-    headers: {
-      Authorization: `Bearer ${ghToken}`,
-      Accept: "application/vnd.github.v3+json",
       "Content-Type": "application/json",
+      ...(sessionKey ? { Authorization: `Bearer ${sessionKey}` } : {}),
     },
-    body: JSON.stringify({
-      message: commitMessage,
-      content: encodedContent,
-      sha: sha,
-      branch: GITHUB_CONFIG.branch,
-    }),
-  });
+  };
+  if (body) options.body = JSON.stringify(body);
+
+  const response = await fetch("/api/articles", options);
+  const data = await response.json();
 
   if (!response.ok) {
-    const errData = await response.json().catch(() => ({}));
-    throw new Error(errData.message || "Gagal menyimpan perubahan ke GitHub.");
+    if (response.status === 401 && sessionKey) {
+      sessionKey = "";
+      sessionStorage.removeItem("enda-session-key");
+      renderLogin("Sesi berakhir. Silakan login kembali.");
+    }
+    throw new Error(data.error || "Permintaan gagal.");
   }
+  return data;
 }
 
 function renderLogin(message = "") {
   document.querySelector("#admin-root").innerHTML = `
     <section class="login-panel">
-      <div class="section-kicker">AKSES REDAKSI GITHUB</div>
+      <div class="section-kicker">AKSES TERBATAS</div>
       <h1>Selamat datang.</h1>
-      <p class="admin-subtitle">Masukkan Personal Access Token GitHub untuk mengelola publikasi berita.</p>
+      <p class="admin-subtitle">Masuk untuk mengelola berita dan publikasi kegiatan.</p>
       <div id="notice" class="notice error" ${message ? "" : "hidden"}>${adminEscape(message)}</div>
       <form id="login-form">
         <div class="field">
-          <label for="token">GITHUB PERSONAL ACCESS TOKEN</label>
-          <input id="token" name="token" type="password" placeholder="ghp_... atau github_pat_..." required>
+          <label for="username">USERNAME</label>
+          <input id="username" name="username" autocomplete="username" required>
+        </div>
+        <div class="field" style="margin-top:15px">
+          <label for="password">PASSWORD</label>
+          <input id="password" name="password" type="password" autocomplete="current-password" required>
         </div>
         <button class="button button-primary" style="margin-top:19px;width:100%" type="submit">Masuk ke Dashboard</button>
       </form>
-      <div class="login-tip">Token hanya disimpan di browser perangkat ini dan terhubung ke repository <strong>${adminEscape(GITHUB_CONFIG.owner)}/${adminEscape(GITHUB_CONFIG.repo)}</strong>.</div>
     </section>`;
 
   document.querySelector("#login-form").addEventListener("submit", async (event) => {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
-    const inputToken = String(form.get("token") || "").trim();
-    if (!inputToken) return;
-
-    ghToken = inputToken;
     try {
+      const res = await callApi("POST", {
+        action: "login",
+        username: form.get("username"),
+        password: form.get("password"),
+      });
+      sessionKey = res.sessionKey;
+      sessionStorage.setItem("enda-session-key", sessionKey);
       await loadDashboard();
-      localStorage.setItem("enda-gh-token", ghToken);
     } catch (error) {
-      ghToken = "";
-      localStorage.removeItem("enda-gh-token");
       showNotice(error.message);
     }
   });
@@ -132,7 +92,7 @@ function formMarkup(article = {}) {
   const categoryOptions = categories.map((category) =>
     `<option value="${category}" ${article.category === category ? "selected" : ""}>${category}</option>`).join("");
   return `
-    <div class="dashboard-top"><div><h1>Kelola berita</h1><p class="admin-subtitle" style="margin:6px 0 0">Setiap perubahan akan otomatis ter-commit ke GitHub.</p></div><div class="dashboard-actions"><button class="button button-secondary" id="new-article" type="button">+ Berita baru</button><button class="button button-secondary" id="logout" type="button">Keluar</button></div></div>
+    <div class="dashboard-top"><div><h1>Kelola berita</h1><p class="admin-subtitle" style="margin:6px 0 0">Tulis dan kelola publikasi yang tampil di portal.</p></div><div class="dashboard-actions"><button class="button button-secondary" id="new-article" type="button">+ Berita baru</button><button class="button button-secondary" id="logout" type="button">Keluar</button></div></div>
     <section class="editor-panel" id="editor-panel">
       <h2>${article.id ? "Edit berita" : "Tulis berita baru"}</h2>
       <div id="notice" class="notice" hidden></div>
@@ -146,7 +106,7 @@ function formMarkup(article = {}) {
           <div class="field full"><label for="instagram">LINK EMBED / POSTINGAN INSTAGRAM (OPSIONAL)</label><input id="instagram" name="instagram" type="url" placeholder="https://www.instagram.com/p/..." value="${adminEscape(article.instagram || "")}"></div>
           <div class="field full"><label for="content">ISI BERITA</label><textarea id="content" name="content" required placeholder="Tulis isi berita di sini. Pisahkan paragraf dengan satu baris kosong.">${adminEscape(article.content || "")}</textarea><span class="helper">Pisahkan paragraf dengan satu baris kosong.</span></div>
         </div>
-        <div class="button-row"><button class="button button-primary" id="save-btn" type="submit">${article.id ? "Simpan perubahan ke GitHub" : "Terbitkan berita ke GitHub"}</button>${article.id ? '<button class="button button-secondary" id="cancel-edit" type="button">Batal</button>' : ""}</div>
+        <div class="button-row"><button class="button button-primary" id="save-btn" type="submit">${article.id ? "Simpan perubahan" : "Terbitkan berita"}</button>${article.id ? '<button class="button button-secondary" id="cancel-edit" type="button">Batal</button>' : ""}</div>
       </form>
     </section>
     <section class="table-panel">
@@ -162,9 +122,8 @@ function tableMarkup() {
 }
 
 async function loadDashboard(article = null) {
-  const { articles } = await fetchGitHubFile();
-  articles.sort((a, b) => b.date.localeCompare(a.date));
-  records = articles;
+  records = await callApi("GET");
+  records.sort((a, b) => b.date.localeCompare(a.date));
   document.querySelector("#admin-root").innerHTML = formMarkup(article || {});
   bindDashboard(article);
 }
@@ -181,8 +140,8 @@ function generateSlugId(title) {
 function bindDashboard(article) {
   document.querySelector("#new-article").addEventListener("click", () => loadDashboard());
   document.querySelector("#logout").addEventListener("click", () => {
-    ghToken = "";
-    localStorage.removeItem("enda-gh-token");
+    sessionKey = "";
+    sessionStorage.removeItem("enda-session-key");
     renderLogin();
   });
 
@@ -190,7 +149,7 @@ function bindDashboard(article) {
     event.preventDefault();
     const saveBtn = document.querySelector("#save-btn");
     saveBtn.disabled = true;
-    saveBtn.textContent = "Menyimpan ke GitHub...";
+    saveBtn.textContent = "Menyimpan...";
 
     const form = new FormData(event.currentTarget);
     const payload = {
@@ -204,21 +163,16 @@ function bindDashboard(article) {
     };
 
     try {
-      const updatedList = [...records];
       if (article && article.id) {
-        const idx = updatedList.findIndex((item) => item.id === article.id);
-        if (idx >= 0) updatedList[idx] = { ...updatedList[idx], ...payload };
-        await saveToGitHub(updatedList, `Update berita: ${payload.title}`);
+        await callApi("PUT", { updatedArticle: { id: article.id, ...payload } });
       } else {
-        const newArticle = { id: generateSlugId(payload.title), ...payload };
-        updatedList.unshift(newArticle);
-        await saveToGitHub(updatedList, `Tambah berita: ${payload.title}`);
+        await callApi("POST", { newArticle: { id: generateSlugId(payload.title), ...payload } });
       }
       await loadDashboard();
-      showNotice(article ? "Perubahan berita berhasil disimpan ke GitHub." : "Berita berhasil diterbitkan ke GitHub.", "success");
+      showNotice(article ? "Perubahan berita berhasil disimpan." : "Berita berhasil diterbitkan.", "success");
     } catch (error) {
       saveBtn.disabled = false;
-      saveBtn.textContent = article ? "Simpan perubahan ke GitHub" : "Terbitkan berita ke GitHub";
+      saveBtn.textContent = article ? "Simpan perubahan" : "Terbitkan berita";
       showNotice(error.message);
     }
   });
@@ -237,12 +191,11 @@ function bindDashboard(article) {
   document.querySelectorAll("[data-delete]").forEach((button) => {
     button.addEventListener("click", async () => {
       const selected = records.find((item) => item.id === button.dataset.delete);
-      if (!selected || !window.confirm(`Hapus berita "${selected.title}" dari GitHub?`)) return;
+      if (!selected || !window.confirm(`Hapus berita "${selected.title}"?`)) return;
       try {
-        const updatedList = records.filter((item) => item.id !== selected.id);
-        await saveToGitHub(updatedList, `Hapus berita: ${selected.title}`);
+        await callApi("DELETE", { id: selected.id, title: selected.title });
         await loadDashboard();
-        showNotice("Berita berhasil dihapus dari GitHub.", "success");
+        showNotice("Berita berhasil dihapus.", "success");
       } catch (error) {
         showNotice(error.message);
       }
@@ -250,7 +203,7 @@ function bindDashboard(article) {
   });
 }
 
-if (ghToken) {
+if (sessionKey) {
   loadDashboard().catch(() => renderLogin());
 } else {
   renderLogin();
