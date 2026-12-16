@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#1e2226">
+    <meta name="description" content="Berita, kegiatan, dan gagasan Enda untuk masyarakat Karawang.">
+    <title>Enda — Berita & Kegiatan</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Great+Vibes&family=Lora:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/styles.css">
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="brand" href="/" aria-label="Enda, halaman beranda">Enda,<span>S.sos</span></a>
+      <button class="menu-toggle" aria-label="Buka navigasi" aria-expanded="false">☰</button>
+      <nav class="main-nav" aria-label="Navigasi utama">
+        <a class="active" href="/">Beranda</a>
+        <a href="#media" data-category="Media">Media</a>
+        <a href="#parlemen" data-category="Parlemen">Parlemen</a>
+        <a href="#profil">Profil</a>
+        <a href="#sosialisasi" data-category="Sosialisasi">Sosialisasi</a>
+        <a href="#kepartaian" data-category="Kepartaian">Kepartaian</a>
+        <a class="admin-link" href="/admin">Admin <span aria-hidden="true">↗</span></a>
+      </nav>
+    </header>
+
+    <main>
+      <section class="intro-strip">
+        <div><span class="live-dot"></span> KABAR & KEGIATAN TERKINI</div>
+        <span class="intro-date" id="today-date"></span>
+      </section>
+      <div class="page-grid">
+        <article class="feature-article" id="feature-article" aria-live="polite">
+          <div class="loading-state">Memuat berita terbaru...</div>
+        </article>
+        <aside class="sidebar">
+          <section class="social-card">
+            <div class="section-kicker">IKUTI PERJALANAN</div>
+            <h2>Ruang untuk tetap terhubung.</h2>
+            <p>Catatan kegiatan, cerita warga, dan kabar terbaru dari lapangan.</p>
+            <a class="instagram-placeholder" id="instagram-card" href="https://instagram.com/enda1672" target="_blank" rel="noreferrer">
+              <span class="ig-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><rect x="3.5" y="3.5" width="17" height="17" rx="5"></rect><circle cx="12" cy="12" r="4"></circle><circle class="ig-flash" cx="17.6" cy="6.5" r="1"></circle></svg></span>
+              <span><strong>Instagram</strong><small>@enda1672</small></span>
+              <span class="ig-arrow" aria-hidden="true">↗</span>
+            </a>
+          </section>
+          <section class="latest-widget">
+            <div class="widget-heading">
+              <span>Info Terkini</span><span class="heading-rule"></span>
+            </div>
+            <div id="latest-list" class="latest-list"></div>
+          </section>
+          <section class="profile-card" id="profil">
+            <div class="profile-monogram">E.</div>
+            <div class="section-kicker">SEKILAS PROFIL</div>
+            <h2>Enda, S.Sos.</h2>
+            <p>Putra Karawang, berlatar belakang sosiologi, yang percaya bahwa kerja nyata berawal dari mendengar masyarakat.</p>
+            <a href="#profil-lengkap" class="profile-more" id="profile-more">Kenali lebih dekat <span>→</span></a>
+          </section>
+        </aside>
+      </div>
+
+      <section class="profile-details" id="profil-lengkap">
+        <div class="section-kicker">TENTANG ENDA</div>
+        <h2>Dari Karawang, untuk masyarakat.</h2>
+        <div class="profile-facts">
+          <div><span>Pendidikan</span><strong>Sosiologi, FISIP UIN Bandung</strong></div>
+          <div><span>Pengabdian</span><strong>Tenaga Ahli Anggota DPR RI (2024–2029)</strong></div>
+          <div><span>Organisasi</span><strong>Karang Taruna Kecamatan Tirtajaya</strong></div>
+          <div><span>Fokus</span><strong>Partisipasi masyarakat & pembangunan daerah</strong></div>
+        </div>
+      </section>
+    </main>
+    <footer class="site-footer">
+      <a class="brand footer-brand" href="/">Enda<span>.</span></a>
+      <span>Berita, gagasan, dan kerja bersama untuk Karawang.</span>
+      <span>© <span id="year"></span> Enda</span>
+    </footer>
+    <script src="/app.js" defer></script>
+  </body>
+</html>
