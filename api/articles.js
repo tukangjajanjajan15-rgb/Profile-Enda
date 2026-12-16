@@ -1,8 +1,8 @@
 export default async function handler(req, res) {
-  const OWNER = "mintarsih-dev";
-  const REPO = "portal-enda";
-  const FILE_PATH = "data/articles.json";
-  const BRANCH = "main";
+  const OWNER = "tukangjajanjajan15-rgb";
+const REPO = "Profile-Enda";
+const FILE_PATH = "data/articles.json";
+const BRANCH = "main";
 
   const GITHUB_TOKEN = process.env.GITHUB_TOKEN;
   const ADMIN_USER = process.env.ADMIN_USER || "admin";
