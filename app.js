@@ -1,3 +1,13 @@
+// ==========================================
+// KONFIGURASI REPOSITORY GITHUB KAMU
+// ==========================================
+const GITHUB_CONFIG = {
+  owner: "mintarsih-dev", // Ganti dengan username GitHub kamu
+  repo: "portal-enda",        // Ganti dengan nama repo kamu
+  path: "data/articles.json",
+  branch: "main"
+};
+
 const dateFormatter = new Intl.DateTimeFormat("id-ID", {
   day: "numeric",
   month: "long",
@@ -78,6 +88,26 @@ function renderLatest() {
   });
 }
 
+async function loadArticlesData() {
+  // 1. Coba ambil langsung dari GitHub API (selalu real-time tanpa cache CDN)
+  if (GITHUB_CONFIG.owner !== "USERNAME_GITHUB_KAMU") {
+    const apiUrl = `https://api.github.com/repos/${GITHUB_CONFIG.owner}/${GITHUB_CONFIG.repo}/contents/${GITHUB_CONFIG.path}?ref=${GITHUB_CONFIG.branch}&t=${Date.now()}`;
+    const res = await fetch(apiUrl, {
+      headers: { Accept: "application/vnd.github.v3+json" }
+    });
+    if (res.ok) {
+      const data = await res.json();
+      const decoded = decodeURIComponent(escape(atob(data.content)));
+      return JSON.parse(decoded);
+    }
+  }
+
+  // 2. Fallback: ambil langsung dari file lokal ./data/articles.json
+  const localRes = await fetch(`./data/articles.json?t=${Date.now()}`);
+  if (!localRes.ok) throw new Error("Gagal memuat data berita.");
+  return await localRes.json();
+}
+
 async function initialize() {
   document.querySelector("#today-date").textContent = dateFormatter.format(new Date()).toUpperCase();
   document.querySelector("#year").textContent = new Date().getFullYear();
@@ -99,9 +129,8 @@ async function initialize() {
     });
   });
   try {
-    const response = await fetch("/api/articles");
-    if (!response.ok) throw new Error("Gagal memuat berita.");
-    articles = await response.json();
+    articles = await loadArticlesData();
+    articles.sort((a, b) => b.date.localeCompare(a.date));
     renderLatest();
     if (articles.length) renderArticle(articles[0]);
     else document.querySelector("#feature-article").innerHTML = '<div class="empty-state">Belum ada berita. Silakan kembali lagi nanti.</div>';
